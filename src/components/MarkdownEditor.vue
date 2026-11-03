@@ -108,6 +108,19 @@ const editor = new Editor({
     extensions: [StarterKit, Markdown, ...(props.extensions ?? [])],
     content: props.modelValue ?? '',
     contentType: 'markdown',
+    /*
+     * Content given at creation skips the transaction pipeline, so a
+     * document ending in a list or a quote still owes its trailing
+     * paragraph and would gain it on whatever transaction comes first.
+     * When that is the focus transaction desktop Safari dispatches in the
+     * middle of `chain().focus()…run()`, the command's transaction no
+     * longer matches the document and ProseMirror throws "Applying a
+     * mismatched transaction". Settling it here, unrecorded and unreported,
+     * leaves nothing for the focus to change.
+     */
+    onCreate({ editor }) {
+        editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true));
+    },
     onUpdate({ editor }) {
         emit('update:modelValue', withoutTrailingParagraph(editor.getMarkdown()));
     },

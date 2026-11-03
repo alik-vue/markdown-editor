@@ -197,6 +197,59 @@ describe('MarkdownEditor', () => {
   })
 })
 
+describe('MarkdownEditor trailing paragraph', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  function editorOf(wrapper: ReturnType<typeof mount>): Editor {
+    return wrapper.findComponent(EditorContent).props('editor') as Editor
+  }
+
+  /*
+   * Desktop Safari focuses the editable synchronously inside
+   * `chain().focus()`, so the focus transaction lands between the moment a
+   * toolbar command's transaction is built and the moment it is applied.
+   * A document that still owes its trailing paragraph gains it on that focus
+   * transaction, and the command's transaction no longer matches the
+   * document: "RangeError: Applying a mismatched transaction".
+   */
+  it('lets a toolbar command focus a document that ends in a list', async () => {
+    const wrapper = mount(MarkdownEditor, {
+      attachTo: document.body,
+      props: { modelValue: 'Intro\n\n- one\n- two' },
+    })
+    await tick()
+    const editor = editorOf(wrapper)
+
+    const run = () =>
+      editor
+        .chain()
+        .command(({ view }) => {
+          view.dom.dispatchEvent(new FocusEvent('focus'))
+          return true
+        })
+        .toggleBold()
+        .run()
+
+    expect(run).not.toThrow()
+    expect(editor.state.doc.lastChild?.type.name).toBe('paragraph')
+    wrapper.unmount()
+  })
+
+  it('adds the trailing paragraph without reporting a change', async () => {
+    const wrapper = mount(MarkdownEditor, {
+      attachTo: document.body,
+      props: { modelValue: 'Intro\n\n> quoted' },
+    })
+    await tick()
+
+    expect(editorOf(wrapper).state.doc.lastChild?.type.name).toBe('paragraph')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
 describe('MarkdownEditor extensions prop', () => {
   afterEach(() => {
     document.body.innerHTML = ''
