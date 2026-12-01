@@ -13,6 +13,21 @@ export interface EditorLabels {
     exitFullscreen: string;
     linkUrl: string;
     removeLink: string;
+    /** The toolbar's own name, read out by assistive technology. */
+    toolbar: string;
+    /** The built-in buttons' accessible names. */
+    bold: string;
+    italic: string;
+    strike: string;
+    bulletList: string;
+    orderedList: string;
+    blockquote: string;
+    code: string;
+    codeBlock: string;
+    horizontalRule: string;
+    undo: string;
+    redo: string;
+    link: string;
 }
 
 export const defaultLabels: EditorLabels = {
@@ -23,4 +38,17 @@ export const defaultLabels: EditorLabels = {
     exitFullscreen: 'Exit fullscreen',
     linkUrl: 'Link URL',
     removeLink: 'Remove link',
+    toolbar: 'Formatting',
+    bold: 'Bold',
+    italic: 'Italic',
+    strike: 'Strikethrough',
+    bulletList: 'Bullet list',
+    orderedList: 'Ordered list',
+    blockquote: 'Blockquote',
+    code: 'Code',
+    codeBlock: 'Code block',
+    horizontalRule: 'Horizontal rule',
+    undo: 'Undo',
+    redo: 'Redo',
+    link: 'Link',
 };

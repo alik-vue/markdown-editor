@@ -24,6 +24,13 @@
 
   --vme-toolbar-border-color: rgba(0, 0, 0, 0.12);
   --vme-toolbar-padding: 4px;
+  --vme-toolbar-gap: 2px;
+  --vme-toolbar-bg: transparent;
+  --vme-toolbar-min-height: auto;
+  /* `nowrap` with `--vme-toolbar-overflow-x: auto` makes a strip that scrolls
+     sideways — but a scrolling box clips the built-in menus inside it. */
+  --vme-toolbar-wrap: wrap;
+  --vme-toolbar-overflow-x: visible;
 
   --vme-btn-size: 32px;
   --vme-btn-radius: 4px;
@@ -31,6 +38,8 @@
   --vme-btn-active-bg: rgba(0, 0, 0, 0.15);
   --vme-btn-color: inherit;
   --vme-btn-icon-size: 16px;
+  --vme-btn-active-color: inherit;
+  --vme-btn-text-size: 0.875rem;
 
   --vme-content-padding: 8px 12px;
   --vme-content-min-height: 200px;
@@ -38,6 +47,7 @@
   --vme-font-size: 0.875rem;
   --vme-line-height: 1.6;
   --vme-text-color: inherit;
+  --vme-placeholder-color: #9ca3af;
 
   --vme-link-color: #6366f1;
   --vme-link-decoration: underline;
@@ -70,6 +80,7 @@
   --vme-label-color: inherit;
 
   --vme-separator-color: rgba(0, 0, 0, 0.12);
+  --vme-separator-margin: 6px 4px;
 
   --vme-blockquote-border: 2px solid rgba(0, 0, 0, 0.2);
   --vme-blockquote-padding: 0.75rem;
@@ -118,12 +129,46 @@
    ---------------------------------------- */
 .vme-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  flex-wrap: var(--vme-toolbar-wrap);
+  align-items: center;
+  gap: var(--vme-toolbar-gap);
+  min-height: var(--vme-toolbar-min-height);
   padding: var(--vme-toolbar-padding);
   border-bottom: 1px solid var(--vme-toolbar-border-color);
   margin: 0;
   list-style: none;
+  background: var(--vme-toolbar-bg);
+  overflow-x: var(--vme-toolbar-overflow-x);
+  scrollbar-width: none;
+}
+
+.vme-toolbar > li {
+  flex: none;
+}
+
+/* A toolbar at the foot of the text: its rule above it, its menus opening upwards. */
+.vme-toolbar--bottom {
+  border-bottom: 0;
+  border-top: 1px solid var(--vme-toolbar-border-color);
+}
+
+.vme-editor--toolbar-bottom {
+  display: flex;
+  flex-direction: column;
+}
+
+.vme-editor--toolbar-bottom > .vme-toolbar {
+  order: 1;
+}
+
+.vme-toolbar--bottom .vme-heading-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.vme-toolbar--bottom .vme-link-popover {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 /* ----------------------------------------
@@ -157,6 +202,26 @@
 
 .vme-toolbar-btn.is-active {
   background: var(--vme-btn-active-bg);
+  color: var(--vme-btn-active-color);
+}
+
+/* A button of the consumer's own that reads as a word. */
+.vme-toolbar-btn.vme-toolbar-btn--text {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.vme-toolbar-btn-text {
+  font-family: inherit;
+  font-size: var(--vme-btn-text-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.vme-toolbar-icon {
+  width: var(--vme-btn-icon-size);
+  height: var(--vme-btn-icon-size);
 }
 
 /* ----------------------------------------
@@ -178,70 +243,89 @@
 
 .vme-content .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: #9ca3af;
+  color: var(--vme-placeholder-color);
   pointer-events: none;
   float: left;
   height: 0;
 }
 
 /* ----------------------------------------
-   Formatted Content Styles (ProseMirror)
+   Formatted content — `.vme-prose`
+
+   One set of rules for the text being written (the editor's ProseMirror
+   element carries the class) and for the same text read (`MarkdownView`),
+   so the two look alike. Paragraph margins are left to the page.
    ---------------------------------------- */
-.vme-content .ProseMirror a {
+.vme-prose {
+  line-height: var(--vme-line-height);
+}
+
+.vme-prose a {
   color: var(--vme-link-color);
   text-decoration: var(--vme-link-decoration);
+}
+
+/* A link in the text being written is text to edit, not a way out. */
+.vme-content .ProseMirror a {
   cursor: text;
 }
 
-.vme-content .ProseMirror ul {
+.vme-prose ul {
   list-style-type: disc;
   padding-left: var(--vme-list-padding);
   margin: var(--vme-list-margin);
 }
 
-.vme-content .ProseMirror ol {
+.vme-prose ol {
   list-style-type: decimal;
   padding-left: var(--vme-list-padding);
   margin: var(--vme-list-margin);
 }
 
-.vme-content .ProseMirror li {
+.vme-prose li {
   margin-bottom: var(--vme-list-item-margin);
 }
 
-.vme-content .ProseMirror strong {
+.vme-prose strong {
   font-weight: 600;
 }
 
-.vme-content .ProseMirror em {
+.vme-prose em {
   font-style: italic;
 }
 
-.vme-content .ProseMirror s {
+.vme-prose s {
   text-decoration: line-through;
 }
 
 /* A quote an extension dresses with classes of its own (a callout, say) is
    left to them: this unlayered rule would otherwise outrank utility classes. */
-.vme-content .ProseMirror blockquote:not([class]) {
+.vme-prose blockquote:not([class]) {
   margin: var(--vme-blockquote-margin);
   border-left: var(--vme-blockquote-border);
   padding-left: var(--vme-blockquote-padding);
   color: var(--vme-blockquote-color);
 }
 
-.vme-content .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+.vme-prose :is(h1, h2, h3, h4, h5, h6) {
   font-weight: var(--vme-heading-font-weight);
   line-height: var(--vme-heading-line-height);
   margin: var(--vme-heading-margin);
 }
 
-.vme-content .ProseMirror h1 { font-size: var(--vme-h1-font-size); }
-.vme-content .ProseMirror h2 { font-size: var(--vme-h2-font-size); }
-.vme-content .ProseMirror h3 { font-size: var(--vme-h3-font-size); }
-.vme-content .ProseMirror h4 { font-size: var(--vme-h4-font-size); }
-.vme-content .ProseMirror h5 { font-size: var(--vme-h5-font-size); }
-.vme-content .ProseMirror h6 { font-size: var(--vme-h6-font-size); }
+.vme-prose h1 { font-size: var(--vme-h1-font-size); }
+.vme-prose h2 { font-size: var(--vme-h2-font-size); }
+.vme-prose h3 { font-size: var(--vme-h3-font-size); }
+.vme-prose h4 { font-size: var(--vme-h4-font-size); }
+.vme-prose h5 { font-size: var(--vme-h5-font-size); }
+.vme-prose h6 { font-size: var(--vme-h6-font-size); }
+
+/* The text read: in the editor's type, colour and size. */
+.vme-view {
+  font-family: var(--vme-font-family);
+  font-size: var(--vme-font-size);
+  color: var(--vme-text-color);
+}
 
 /* ----------------------------------------
    Toolbar groups
@@ -249,7 +333,7 @@
 .vme-toolbar-separator {
   align-self: stretch;
   width: 1px;
-  margin: 6px 4px;
+  margin: var(--vme-separator-margin);
   background: var(--vme-separator-color);
 }
 
@@ -330,6 +414,39 @@
 .vme-heading-item--h4 { font-size: 0.875rem; font-weight: 600; }
 .vme-heading-item--h5,
 .vme-heading-item--h6 { font-size: 0.8125rem; font-weight: 600; }
+
+/* ----------------------------------------
+   Appearance: bare and fill
+   ---------------------------------------- */
+
+/* The text alone: no frame, no background, no padding of its own. */
+.vme-editor.vme-editor--bare,
+.vme-editor.vme-editor--bare:focus-within {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Doubled class: a page that sets `--vme-content-padding` on `.vme-editor`
+   still gets the bare editor it asked for. */
+.vme-editor.vme-editor--bare {
+  --vme-content-padding: 0;
+}
+
+/* Filling the parent's height: the toolbar stays put, the text scrolls. */
+.vme-editor--fill:not(.is-fullscreen) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.vme-editor--fill:not(.is-fullscreen) > .vme-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* ----------------------------------------
    Fullscreen

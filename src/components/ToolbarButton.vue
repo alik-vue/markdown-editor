@@ -5,6 +5,8 @@ import { computed } from 'vue';
 const props = defineProps<{
     editor: Editor;
     action: string;
+    /** The button's accessible name. */
+    label?: string;
 }>();
 
 const actionConfig: Record<string, { command: string; icon: string; activeCheck: string }> = {
@@ -51,8 +53,11 @@ const executeAction = () => {
         class="vme-toolbar-btn"
         :disabled="!canExecute"
         :class="{ 'is-active': isActive }"
+        :aria-label="label"
+        :aria-pressed="config.activeCheck ? isActive : undefined"
+        :data-toolbar-item="action"
         @click="executeAction"
     >
-        <i :class="config.icon"></i>
+        <i :class="config.icon" aria-hidden="true"></i>
     </button>
 </template>

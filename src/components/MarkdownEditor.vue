@@ -5,33 +5,16 @@ import StarterKit from '@tiptap/starter-kit';
 import { Editor, EditorContent } from '@tiptap/vue-3';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { defaultLabels, type EditorLabels } from '../labels';
-import HeadingToolbarButton from './HeadingToolbarButton.vue';
-import LinkToolbarButton from './LinkToolbarButton.vue';
-import ToolbarButton from './ToolbarButton.vue';
+import type { ToolbarItem, ToolbarPosition } from '../toolbar';
+import MarkdownToolbar from './MarkdownToolbar.vue';
 
-export type ToolbarAction =
-    | 'bold'
-    | 'italic'
-    | 'strike'
-    | 'bulletList'
-    | 'orderedList'
-    | 'blockquote'
-    | 'code'
-    | 'codeBlock'
-    | 'horizontalRule'
-    | 'undo'
-    | 'redo'
-    /** The paragraph style menu: plain text or a heading of `headingLevels`. */
-    | 'heading'
-    /** The link button. Appended after the rest when the toolbar leaves it out. */
-    | 'link'
-    /** A thin rule between groups of buttons. */
-    | '|';
+export type { ToolbarAction, ToolbarButtonItem, ToolbarItem, ToolbarPosition } from '../toolbar';
 
 const props = withDefaults(
     defineProps<{
         modelValue?: string;
-        toolbar?: ToolbarAction[];
+        /** The toolbar's items in order: built-in actions, `'|'`, or buttons of your own. */
+        toolbar?: ToolbarItem[];
         placeholder?: string;
         /**
          * Extra Tiptap extensions appended after the built-in set (StarterKit, Markdown).
@@ -45,6 +28,20 @@ const props = withDefaults(
         fullscreenable?: boolean;
         /** Any of the texts the editor draws, translated. */
         labels?: Partial<EditorLabels>;
+        /** Draw the toolbar at all. Off, a `MarkdownToolbar` elsewhere may drive the editor. */
+        showToolbar?: boolean;
+        /** Which edge of the text the toolbar stands at; its menus open away from it. */
+        toolbarPosition?: ToolbarPosition;
+        /**
+         * Move the toolbar out of the editor, to this element or selector (a Vue
+         * `Teleport`, deferred, so the target may come later in the same render).
+         * The fullscreen button is not offered then.
+         */
+        toolbarTarget?: string | HTMLElement | null;
+        /** `boxed`: a framed field. `bare`: the text alone — no border, background or padding. */
+        appearance?: 'boxed' | 'bare';
+        /** Fill the parent's height: the toolbar stays put and the text scrolls inside. */
+        fill?: boolean;
     }>(),
     {
         modelValue: '',
@@ -54,6 +51,11 @@ const props = withDefaults(
         headingLevels: () => [1, 2, 3],
         fullscreenable: false,
         labels: undefined,
+        showToolbar: true,
+        toolbarPosition: 'top',
+        toolbarTarget: null,
+        appearance: 'boxed',
+        fill: false,
     },
 );
 
@@ -70,15 +72,11 @@ defineSlots<{
      * `<menu>`, so supply `<li>` elements; the editor is passed in for commands.
      */
     toolbar?: (props: { editor: Editor }) => unknown;
+    /** Extra toolbar items before the toolbar's own — supply `<li>` elements. */
+    'toolbar-start'?: (props: { editor: Editor }) => unknown;
 }>();
 
 const labels = computed((): EditorLabels => ({ ...defaultLabels, ...props.labels }));
-
-const toolbar = computed((): ToolbarAction[] => {
-    const actions = props.toolbar ?? ['bold', 'italic', 'strike', 'bulletList', 'orderedList'];
-
-    return actions.includes('link') ? actions : [...actions, 'link'];
-});
 
 /**
  * Tiptap keeps an empty paragraph after a document's last block when that
@@ -93,7 +91,7 @@ function withoutTrailingParagraph(markdown: string): string {
 const editor = new Editor({
     editorProps: {
         attributes: {
-            class: 'vme-prosemirror',
+            class: 'vme-prosemirror vme-prose',
             ...(props.placeholder ? { 'data-placeholder': props.placeholder } : {}),
         },
         handleClick: (_view, _pos, event) => {
@@ -147,7 +145,7 @@ watch(
  */
 
 const root = ref<HTMLElement | null>(null);
-const heading = ref<InstanceType<typeof HeadingToolbarButton>[] | null>(null);
+const toolbarRef = ref<InstanceType<typeof MarkdownToolbar> | null>(null);
 
 const CONTAINING_BLOCK_STYLES: Record<string, string> = {
     transform: 'none',
@@ -203,7 +201,7 @@ function restoreContainingBlocks(): void {
 
 /** An open menu closes first; only then does Escape leave fullscreen. */
 function closeMenus(): boolean {
-    return (heading.value ?? []).some((menu) => menu.close());
+    return toolbarRef.value?.closeMenus() ?? false;
 }
 
 /**
@@ -271,37 +269,44 @@ defineExpose({ editor });
         v-if="editor"
         ref="root"
         class="vme-editor"
-        :class="{ 'is-fullscreen': fullscreen }"
+        :class="{
+            'is-fullscreen': fullscreen,
+            'vme-editor--bare': appearance === 'bare',
+            'vme-editor--fill': fill,
+            'vme-editor--toolbar-bottom': toolbarPosition === 'bottom',
+        }"
         @keydown.capture="onKeydown"
     >
-        <menu class="vme-toolbar">
-            <template v-for="(action, index) in toolbar" :key="`${action}-${index}`">
-                <li v-if="action === '|'" class="vme-toolbar-separator" aria-hidden="true"></li>
-                <li v-else-if="action === 'link'">
-                    <LinkToolbarButton :editor="editor" :labels="labels" />
-                </li>
-                <li v-else-if="action === 'heading'">
-                    <HeadingToolbarButton ref="heading" :editor="editor" :levels="headingLevels" :labels="labels" />
-                </li>
-                <li v-else>
-                    <ToolbarButton :editor="editor" :action="action" />
-                </li>
-            </template>
-            <slot name="toolbar" :editor="editor" />
-            <li v-if="fullscreenable" class="vme-toolbar-end">
-                <button
-                    type="button"
-                    class="vme-toolbar-btn vme-fullscreen-btn"
-                    :aria-pressed="fullscreen"
-                    :aria-label="fullscreen ? labels.exitFullscreen : labels.fullscreen"
-                    :title="fullscreen ? labels.exitFullscreen : labels.fullscreen"
-                    @pointerdown.prevent
-                    @click="fullscreen = !fullscreen"
-                >
-                    <i :class="fullscreen ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'"></i>
-                </button>
-            </li>
-        </menu>
+        <Teleport v-if="showToolbar" :to="toolbarTarget ?? 'body'" :disabled="!toolbarTarget" defer>
+            <MarkdownToolbar
+                ref="toolbarRef"
+                :editor="editor"
+                :items="toolbar"
+                :heading-levels="headingLevels"
+                :labels="labels"
+                :position="toolbarPosition"
+            >
+                <template v-if="$slots['toolbar-start']" #start>
+                    <slot name="toolbar-start" :editor="editor" />
+                </template>
+                <template #end>
+                    <slot name="toolbar" :editor="editor" />
+                    <li v-if="fullscreenable && !toolbarTarget" class="vme-toolbar-end">
+                        <button
+                            type="button"
+                            class="vme-toolbar-btn vme-fullscreen-btn"
+                            :aria-pressed="fullscreen"
+                            :aria-label="fullscreen ? labels.exitFullscreen : labels.fullscreen"
+                            :title="fullscreen ? labels.exitFullscreen : labels.fullscreen"
+                            @pointerdown.prevent
+                            @click="fullscreen = !fullscreen"
+                        >
+                            <i :class="fullscreen ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'"></i>
+                        </button>
+                    </li>
+                </template>
+            </MarkdownToolbar>
+        </Teleport>
         <div class="vme-content">
             <EditorContent :editor></EditorContent>
         </div>

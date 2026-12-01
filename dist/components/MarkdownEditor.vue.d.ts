@@ -1,16 +1,12 @@
 import { AnyExtension } from '@tiptap/core';
 import { Editor } from '@tiptap/vue-3';
 import { EditorLabels } from '../labels';
-export type ToolbarAction = 'bold' | 'italic' | 'strike' | 'bulletList' | 'orderedList' | 'blockquote' | 'code' | 'codeBlock' | 'horizontalRule' | 'undo' | 'redo'
-/** The paragraph style menu: plain text or a heading of `headingLevels`. */
- | 'heading'
-/** The link button. Appended after the rest when the toolbar leaves it out. */
- | 'link'
-/** A thin rule between groups of buttons. */
- | '|';
+import { ToolbarItem, ToolbarPosition } from '../toolbar';
+export type { ToolbarAction, ToolbarButtonItem, ToolbarItem, ToolbarPosition } from '../toolbar';
 type __VLS_Props = {
     modelValue?: string;
-    toolbar?: ToolbarAction[];
+    /** The toolbar's items in order: built-in actions, `'|'`, or buttons of your own. */
+    toolbar?: ToolbarItem[];
     placeholder?: string;
     /**
      * Extra Tiptap extensions appended after the built-in set (StarterKit, Markdown).
@@ -24,6 +20,20 @@ type __VLS_Props = {
     fullscreenable?: boolean;
     /** Any of the texts the editor draws, translated. */
     labels?: Partial<EditorLabels>;
+    /** Draw the toolbar at all. Off, a `MarkdownToolbar` elsewhere may drive the editor. */
+    showToolbar?: boolean;
+    /** Which edge of the text the toolbar stands at; its menus open away from it. */
+    toolbarPosition?: ToolbarPosition;
+    /**
+     * Move the toolbar out of the editor, to this element or selector (a Vue
+     * `Teleport`, deferred, so the target may come later in the same render).
+     * The fullscreen button is not offered then.
+     */
+    toolbarTarget?: string | HTMLElement | null;
+    /** `boxed`: a framed field. `bare`: the text alone — no border, background or padding. */
+    appearance?: 'boxed' | 'bare';
+    /** Fill the parent's height: the toolbar stays put and the text scrolls inside. */
+    fill?: boolean;
 };
 type __VLS_PublicProps = {
     'fullscreen'?: boolean;
@@ -38,6 +48,10 @@ declare function __VLS_template(): {
         toolbar?: (props: {
             editor: Editor;
         }) => unknown;
+        /** Extra toolbar items before the toolbar's own — supply `<li>` elements. */
+        'toolbar-start'?: (props: {
+            editor: Editor;
+        }) => unknown;
     }> & {
         /**
          * Extra toolbar items after the toolbar's own. Rendered inside the toolbar's
@@ -46,31 +60,123 @@ declare function __VLS_template(): {
         toolbar?: (props: {
             editor: Editor;
         }) => unknown;
+        /** Extra toolbar items before the toolbar's own — supply `<li>` elements. */
+        'toolbar-start'?: (props: {
+            editor: Editor;
+        }) => unknown;
     };
     refs: {
         root: HTMLDivElement;
-        heading: (import('vue').CreateComponentPublicInstanceWithMixins<Readonly<{
+        toolbarRef: ({
+            $: import('vue').ComponentInternalInstance;
+            $data: {};
+            $props: {
+                readonly editor: Editor;
+                readonly items?: ToolbarItem[] | undefined;
+                readonly headingLevels?: number[] | undefined;
+                readonly labels?: Partial<EditorLabels> | undefined;
+                readonly position?: ToolbarPosition | undefined;
+            } & import('vue').VNodeProps & import('vue').AllowedComponentProps & import('vue').ComponentCustomProps;
+            $attrs: {
+                [x: string]: unknown;
+            };
+            $refs: {
+                [x: string]: unknown;
+            } & {
+                heading: (import('vue').CreateComponentPublicInstanceWithMixins<Readonly<{
+                    editor: Editor;
+                    levels: number[];
+                    labels: EditorLabels;
+                }> & Readonly<{}>, {
+                    close: () => boolean;
+                }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, import('vue').PublicProps, {}, false, {}, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, {
+                    wrapperRef: HTMLDivElement;
+                }, HTMLDivElement, import('vue').ComponentProvideOptions, {
+                    P: {};
+                    B: {};
+                    D: {};
+                    C: {};
+                    M: {};
+                    Defaults: {};
+                }, Readonly<{
+                    editor: Editor;
+                    levels: number[];
+                    labels: EditorLabels;
+                }> & Readonly<{}>, {
+                    close: () => boolean;
+                }, {}, {}, {}, {}> | null)[];
+            };
+            $slots: Readonly<{
+                [name: string]: import('vue').Slot<any> | undefined;
+            }>;
+            $root: import('vue').ComponentPublicInstance | null;
+            $parent: import('vue').ComponentPublicInstance | null;
+            $host: Element | null;
+            $emit: (event: string, ...args: any[]) => void;
+            $el: HTMLMenuElement;
+            $options: import('vue').ComponentOptionsBase<Readonly<{
+                editor: Editor;
+                items?: ToolbarItem[];
+                headingLevels?: number[];
+                labels?: Partial<EditorLabels>;
+                position?: ToolbarPosition;
+            }> & Readonly<{}>, {
+                closeMenus: () => boolean;
+            }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, {
+                labels: Partial<EditorLabels>;
+                items: ToolbarItem[];
+                headingLevels: number[];
+                position: ToolbarPosition;
+            }, {}, string, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, import('vue').ComponentProvideOptions> & {
+                beforeCreate?: (() => void) | (() => void)[];
+                created?: (() => void) | (() => void)[];
+                beforeMount?: (() => void) | (() => void)[];
+                mounted?: (() => void) | (() => void)[];
+                beforeUpdate?: (() => void) | (() => void)[];
+                updated?: (() => void) | (() => void)[];
+                activated?: (() => void) | (() => void)[];
+                deactivated?: (() => void) | (() => void)[];
+                beforeDestroy?: (() => void) | (() => void)[];
+                beforeUnmount?: (() => void) | (() => void)[];
+                destroyed?: (() => void) | (() => void)[];
+                unmounted?: (() => void) | (() => void)[];
+                renderTracked?: ((e: import('vue').DebuggerEvent) => void) | ((e: import('vue').DebuggerEvent) => void)[];
+                renderTriggered?: ((e: import('vue').DebuggerEvent) => void) | ((e: import('vue').DebuggerEvent) => void)[];
+                errorCaptured?: ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void) | ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void)[];
+            };
+            $forceUpdate: () => void;
+            $nextTick: typeof import('vue').nextTick;
+            $watch<T extends string | ((...args: any) => any)>(source: T, cb: T extends (...args: any) => infer R ? (...args: [R, R, import('@vue/reactivity').OnCleanup]) => any : (...args: [any, any, import('@vue/reactivity').OnCleanup]) => any, options?: import('vue').WatchOptions): import('vue').WatchStopHandle;
+        } & Readonly<{
+            labels: Partial<EditorLabels>;
+            items: ToolbarItem[];
+            headingLevels: number[];
+            position: ToolbarPosition;
+        }> & Omit<Readonly<{
             editor: Editor;
-            levels: number[];
-            labels: EditorLabels;
-        }> & Readonly<{}>, {
-            close: () => boolean;
-        }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, import('vue').PublicProps, {}, false, {}, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, {
-            wrapperRef: HTMLDivElement;
-        }, HTMLDivElement, import('vue').ComponentProvideOptions, {
-            P: {};
-            B: {};
-            D: {};
-            C: {};
-            M: {};
-            Defaults: {};
-        }, Readonly<{
-            editor: Editor;
-            levels: number[];
-            labels: EditorLabels;
-        }> & Readonly<{}>, {
-            close: () => boolean;
-        }, {}, {}, {}, {}> | null)[];
+            items?: ToolbarItem[];
+            headingLevels?: number[];
+            labels?: Partial<EditorLabels>;
+            position?: ToolbarPosition;
+        }> & Readonly<{}>, "closeMenus" | ("labels" | "items" | "headingLevels" | "position")> & import('vue').ShallowUnwrapRef<{
+            closeMenus: () => boolean;
+        }> & {} & import('vue').ComponentCustomProperties & {} & {
+            $slots: Readonly<{
+                start?: (props: {
+                    editor: Editor;
+                }) => unknown;
+                end?: (props: {
+                    editor: Editor;
+                }) => unknown;
+            }> & {
+                start?: (props: {
+                    editor: Editor;
+                }) => unknown;
+                end?: (props: {
+                    editor: Editor;
+                }) => unknown;
+            };
+        }) | null;
     };
     rootEl: any;
 };
@@ -84,37 +190,130 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_PublicProps, 
     "onUpdate:modelValue"?: ((value: string) => any) | undefined;
     "onUpdate:fullscreen"?: ((value: boolean) => any) | undefined;
 }>, {
+    fill: boolean;
     labels: Partial<EditorLabels>;
     placeholder: string;
-    modelValue: string;
-    toolbar: ToolbarAction[];
-    extensions: AnyExtension[];
     headingLevels: number[];
+    toolbar: ToolbarItem[];
+    modelValue: string;
+    extensions: AnyExtension[];
     fullscreenable: boolean;
+    showToolbar: boolean;
+    toolbarPosition: ToolbarPosition;
+    toolbarTarget: string | HTMLElement | null;
+    appearance: "boxed" | "bare";
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     root: HTMLDivElement;
-    heading: (import('vue').CreateComponentPublicInstanceWithMixins<Readonly<{
+    toolbarRef: ({
+        $: import('vue').ComponentInternalInstance;
+        $data: {};
+        $props: {
+            readonly editor: Editor;
+            readonly items?: ToolbarItem[] | undefined;
+            readonly headingLevels?: number[] | undefined;
+            readonly labels?: Partial<EditorLabels> | undefined;
+            readonly position?: ToolbarPosition | undefined;
+        } & import('vue').VNodeProps & import('vue').AllowedComponentProps & import('vue').ComponentCustomProps;
+        $attrs: {
+            [x: string]: unknown;
+        };
+        $refs: {
+            [x: string]: unknown;
+        } & {
+            heading: (import('vue').CreateComponentPublicInstanceWithMixins<Readonly<{
+                editor: Editor;
+                levels: number[];
+                labels: EditorLabels;
+            }> & Readonly<{}>, {
+                close: () => boolean;
+            }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, import('vue').PublicProps, {}, false, {}, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, {
+                wrapperRef: HTMLDivElement;
+            }, HTMLDivElement, import('vue').ComponentProvideOptions, {
+                P: {};
+                B: {};
+                D: {};
+                C: {};
+                M: {};
+                Defaults: {};
+            }, Readonly<{
+                editor: Editor;
+                levels: number[];
+                labels: EditorLabels;
+            }> & Readonly<{}>, {
+                close: () => boolean;
+            }, {}, {}, {}, {}> | null)[];
+        };
+        $slots: Readonly<{
+            [name: string]: import('vue').Slot<any> | undefined;
+        }>;
+        $root: import('vue').ComponentPublicInstance | null;
+        $parent: import('vue').ComponentPublicInstance | null;
+        $host: Element | null;
+        $emit: (event: string, ...args: any[]) => void;
+        $el: HTMLMenuElement;
+        $options: import('vue').ComponentOptionsBase<Readonly<{
+            editor: Editor;
+            items?: ToolbarItem[];
+            headingLevels?: number[];
+            labels?: Partial<EditorLabels>;
+            position?: ToolbarPosition;
+        }> & Readonly<{}>, {
+            closeMenus: () => boolean;
+        }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, {
+            labels: Partial<EditorLabels>;
+            items: ToolbarItem[];
+            headingLevels: number[];
+            position: ToolbarPosition;
+        }, {}, string, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, import('vue').ComponentProvideOptions> & {
+            beforeCreate?: (() => void) | (() => void)[];
+            created?: (() => void) | (() => void)[];
+            beforeMount?: (() => void) | (() => void)[];
+            mounted?: (() => void) | (() => void)[];
+            beforeUpdate?: (() => void) | (() => void)[];
+            updated?: (() => void) | (() => void)[];
+            activated?: (() => void) | (() => void)[];
+            deactivated?: (() => void) | (() => void)[];
+            beforeDestroy?: (() => void) | (() => void)[];
+            beforeUnmount?: (() => void) | (() => void)[];
+            destroyed?: (() => void) | (() => void)[];
+            unmounted?: (() => void) | (() => void)[];
+            renderTracked?: ((e: import('vue').DebuggerEvent) => void) | ((e: import('vue').DebuggerEvent) => void)[];
+            renderTriggered?: ((e: import('vue').DebuggerEvent) => void) | ((e: import('vue').DebuggerEvent) => void)[];
+            errorCaptured?: ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void) | ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void)[];
+        };
+        $forceUpdate: () => void;
+        $nextTick: typeof import('vue').nextTick;
+        $watch<T extends string | ((...args: any) => any)>(source: T, cb: T extends (...args: any) => infer R ? (...args: [R, R, import('@vue/reactivity').OnCleanup]) => any : (...args: [any, any, import('@vue/reactivity').OnCleanup]) => any, options?: import('vue').WatchOptions): import('vue').WatchStopHandle;
+    } & Readonly<{
+        labels: Partial<EditorLabels>;
+        items: ToolbarItem[];
+        headingLevels: number[];
+        position: ToolbarPosition;
+    }> & Omit<Readonly<{
         editor: Editor;
-        levels: number[];
-        labels: EditorLabels;
-    }> & Readonly<{}>, {
-        close: () => boolean;
-    }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, import('vue').PublicProps, {}, false, {}, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, {
-        wrapperRef: HTMLDivElement;
-    }, HTMLDivElement, import('vue').ComponentProvideOptions, {
-        P: {};
-        B: {};
-        D: {};
-        C: {};
-        M: {};
-        Defaults: {};
-    }, Readonly<{
-        editor: Editor;
-        levels: number[];
-        labels: EditorLabels;
-    }> & Readonly<{}>, {
-        close: () => boolean;
-    }, {}, {}, {}, {}> | null)[];
+        items?: ToolbarItem[];
+        headingLevels?: number[];
+        labels?: Partial<EditorLabels>;
+        position?: ToolbarPosition;
+    }> & Readonly<{}>, "closeMenus" | ("labels" | "items" | "headingLevels" | "position")> & import('vue').ShallowUnwrapRef<{
+        closeMenus: () => boolean;
+    }> & {} & import('vue').ComponentCustomProperties & {} & {
+        $slots: Readonly<{
+            start?: (props: {
+                editor: Editor;
+            }) => unknown;
+            end?: (props: {
+                editor: Editor;
+            }) => unknown;
+        }> & {
+            start?: (props: {
+                editor: Editor;
+            }) => unknown;
+            end?: (props: {
+                editor: Editor;
+            }) => unknown;
+        };
+    }) | null;
 }, any>;
 declare const _default: __VLS_WithTemplateSlots<typeof __VLS_component, __VLS_TemplateResult["slots"]>;
 export default _default;

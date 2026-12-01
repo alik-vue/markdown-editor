@@ -68,9 +68,13 @@ onUnmounted(() => document.removeEventListener('mousedown', onClickOutside));
             type="button"
             class="vme-toolbar-btn"
             :class="{ 'is-active': isActive }"
+            :aria-label="labels.link"
+            aria-haspopup="dialog"
+            :aria-expanded="isOpen"
+            data-toolbar-item="link"
             @click="isOpen = !isOpen"
         >
-            <i class="ri-link"></i>
+            <i class="ri-link" aria-hidden="true"></i>
         </button>
 
         <div v-if="isOpen" class="vme-link-popover">

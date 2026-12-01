@@ -58,13 +58,18 @@ That's it. The editor binds to `v-model` and emits the current content as a Mark
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `modelValue` | `string` | `''` | The Markdown content (use with `v-model`) |
-| `toolbar` | `ToolbarAction[]` | See below | Which toolbar buttons to display and in what order |
+| `toolbar` | `ToolbarItem[]` | See below | Which toolbar buttons to display and in what order — built-in actions, `'\|'`, or [buttons of your own](#buttons-of-your-own) |
 | `placeholder` | `string` | — | Placeholder text shown when the editor is empty |
 | `extensions` | `AnyExtension[]` | `[]` | Extra Tiptap extensions appended after the built-in set. Read once, when the editor is created. See [Custom extensions](#custom-extensions) |
 | `headingLevels` | `number[]` | `[1, 2, 3]` | The heading levels the `heading` toolbar menu offers |
 | `fullscreenable` | `boolean` | `false` | Show a button at the toolbar's far end that spreads the editor over the window |
 | `fullscreen` | `boolean` | `false` | Whether the editor covers the window (use with `v-model:fullscreen`). Escape leaves it |
 | `labels` | `Partial<EditorLabels>` | English | Any text the editor draws, translated. See [Labels](#labels) |
+| `showToolbar` | `boolean` | `true` | Draw the toolbar at all. Off, a [`MarkdownToolbar`](#markdowntoolbar) elsewhere may drive the editor |
+| `toolbarPosition` | `'top' \| 'bottom'` | `'top'` | Which edge of the text the toolbar stands at. At the bottom its menus open upwards |
+| `toolbarTarget` | `string \| HTMLElement \| null` | `null` | Move the toolbar out of the editor to this element or selector (a deferred `Teleport`). The fullscreen button is not offered then |
+| `appearance` | `'boxed' \| 'bare'` | `'boxed'` | `bare` draws the text alone: no border, background, shadow or padding |
+| `fill` | `boolean` | `false` | Fill the parent's height: the toolbar stays put and the text scrolls inside |
 
 ### Default toolbar
 
@@ -93,6 +98,83 @@ The link button is appended at the end of the toolbar unless the toolbar names `
 | `link` | Link popover (placed here instead of at the end) |
 | `\|` | A thin separator between groups of buttons |
 
+### Buttons of your own
+
+Any item of `toolbar` may be an object instead of an action name. It is drawn like the built-in
+buttons, where it stands in the array:
+
+```ts
+import type { ToolbarItem } from '@alikmanukian/vue-markdown-editor';
+
+const toolbar: ToolbarItem[] = [
+  {
+    name: 'mention',                       // key, also `data-toolbar-item`
+    label: 'Link a passage',               // accessible name
+    text: '@ Passage',                     // optional: a button that reads as a word
+    icon: 'ri-at-line',                    // optional: an icon class or a component
+    run: (editor) => editor.chain().focus().insertContent('@').run(),
+    isActive: (editor) => false,           // optional: pressed state
+    isDisabled: (editor) => false,         // optional
+    class: 'my-mention-btn',               // optional
+  },
+  '|',
+  'bold', 'italic', 'link',
+];
+```
+
+A button of your own named `link` takes the place of the built-in link button, which is then not
+appended.
+
+The `toolbar-start` and `toolbar` slots take `<li>` items before and after the built-in ones, for
+anything a button object cannot express (a menu of your own).
+
+### Toolbar anywhere
+
+- `toolbar-position="bottom"` puts it under the text; menus open upwards.
+- `toolbar-target="#dock"` moves it to another element on the page (a strip over a phone keyboard,
+  a dialog's footer). The editor keeps driving it.
+- `MarkdownToolbar` is the toolbar on its own, for full control:
+
+### MarkdownToolbar
+
+```vue
+<MarkdownEditor ref="editorRef" v-model="text" :show-toolbar="false" appearance="bare" />
+<MarkdownToolbar v-if="editorRef" :editor="editorRef.editor" :items="['bold', 'italic', 'link']" position="bottom" />
+```
+
+| Prop | Type | Default |
+|---|---|---|
+| `editor` | Tiptap `Editor` (`editorRef.value.editor`) | — |
+| `items` | `ToolbarItem[]` | the default toolbar |
+| `headingLevels` | `number[]` | `[1, 2, 3]` |
+| `labels` | `Partial<EditorLabels>` | English |
+| `position` | `'top' \| 'bottom'` | `'top'` |
+
+Slots `start` and `end` take `<li>` items. It exposes `closeMenus()`.
+
+### The same look, written and read
+
+The editor's text carries the class `vme-prose`, and every content rule (links, lists, quotes,
+headings) is written against that class. `MarkdownView` draws Markdown through the same Tiptap
+schema under the same class, so a text looks identical in the editor and out of it:
+
+```vue
+<MarkdownView :content="note.text" @link="(href, event) => openInPlace(href, event)" />
+```
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `content` | `string` | `''` | The Markdown |
+| `extensions` | `AnyExtension[]` | `[]` | As given to the editor |
+| `tag` | `string` | `'div'` | The element the text is drawn in |
+
+`link` is emitted with the address and the click event on a press on a link; call
+`event.preventDefault()` to handle it yourself. `markdownToHtml(markdown, extensions?)` returns the
+same HTML as a string. Only what the schema knows comes out — raw HTML in the source is dropped.
+
+Paragraph margins are left to the page (a CSS reset usually zeroes them); set them once on
+`.vme-prose p` and both the editor and the view follow.
+
 ### Labels
 
 ```ts
@@ -104,6 +186,9 @@ interface EditorLabels {
   exitFullscreen: string               // 'Exit fullscreen'
   linkUrl: string                      // 'Link URL'
   removeLink: string                   // 'Remove link'
+  toolbar: string                      // 'Formatting' — the toolbar's accessible name
+  bold, italic, strike, bulletList, orderedList, blockquote,
+  code, codeBlock, horizontalRule, undo, redo, link: string   // the buttons' accessible names
 }
 ```
 
@@ -141,6 +226,7 @@ The empty paragraph Tiptap keeps after a document's last non-paragraph block (se
 
 | Slot | Props | Description |
 | --- | --- | --- |
+| `toolbar-start` | `{ editor }` | Extra items before the toolbar's own — supply `<li>` elements. |
 | `toolbar` | `{ editor }` | Extra items after the link button, inside the toolbar's `<menu>` — supply `<li>` elements. |
 
 ```vue
@@ -282,11 +368,19 @@ import './my-editor-styles.css'; // your own styles
 | `--vme-focus-ring` | `rgba(99,102,241,.25)` | Focus ring color |
 | `--vme-toolbar-border-color` | `rgba(0,0,0,.12)` | Separator between toolbar and content |
 | `--vme-toolbar-padding` | `4px` | Toolbar inner padding |
+| `--vme-toolbar-gap` | `2px` | Gap between toolbar items |
+| `--vme-toolbar-bg` | `transparent` | Toolbar background |
+| `--vme-toolbar-min-height` | `auto` | Toolbar height at least |
+| `--vme-toolbar-wrap` | `wrap` | `nowrap` keeps the toolbar on one line |
+| `--vme-toolbar-overflow-x` | `visible` | `auto` with `nowrap` makes a strip that scrolls sideways (a scrolling box clips the built-in menus) |
 | `--vme-btn-size` | `32px` | Toolbar button size (width & height) |
 | `--vme-btn-radius` | `4px` | Toolbar button border radius |
 | `--vme-btn-hover-bg` | `rgba(0,0,0,.08)` | Button hover background |
 | `--vme-btn-active-bg` | `rgba(0,0,0,.15)` | Active/pressed button background |
-| `--vme-btn-icon-size` | `16px` | Icon font size inside buttons |
+| `--vme-btn-icon-size` | `16px` | Icon font size inside buttons (and a custom button's icon component) |
+| `--vme-btn-active-color` | `inherit` | Active/pressed button text color |
+| `--vme-btn-text-size` | `0.875rem` | Text of a custom button that reads as a word |
+| `--vme-placeholder-color` | `#9ca3af` | Placeholder text |
 | `--vme-content-padding` | `8px 12px` | Padding around the editable area |
 | `--vme-content-min-height` | `200px` | Minimum height of the editing area |
 | `--vme-font-family` | `inherit` | Editor font family |
@@ -302,6 +396,7 @@ import './my-editor-styles.css'; // your own styles
 | `--vme-confirm-btn-hover-bg` | `#4f46e5` | Link confirm button hover background |
 | `--vme-remove-btn-color` | `#ef4444` | Remove link button text color |
 | `--vme-separator-color` | `rgba(0,0,0,0.12)` | Toolbar separator (`\|`) |
+| `--vme-separator-margin` | `6px 4px` | Toolbar separator margin |
 | `--vme-blockquote-border` | `2px solid rgba(0,0,0,0.2)` | Blockquote left rule (a blockquote carrying classes from an extension is left unstyled) |
 | `--vme-blockquote-padding` | `0.75rem` | Blockquote left padding |
 | `--vme-blockquote-margin` | `0.5em 0` | Blockquote margin |
@@ -360,19 +455,10 @@ const form = useForm({ body: '' });
 />
 ```
 
-### Read-only display with `parseMarkdown`
+### Read-only display
 
-The package does not export a render utility — for displaying stored Markdown as HTML, use [marked](https://marked.js.org/) + [DOMPurify](https://github.com/cure53/DOMPurify) directly:
-
-```ts
-import DOMPurify from 'dompurify';
-import { marked } from 'marked';
-
-function renderMarkdown(content: string): string {
-  const html = marked.parse(content, { async: false }) as string;
-  return DOMPurify.sanitize(html);
-}
-```
+Use [`MarkdownView`](#the-same-look-written-and-read) — the same elements and the same styles as the
+editor — or `markdownToHtml()` for the HTML string.
 
 ---
 

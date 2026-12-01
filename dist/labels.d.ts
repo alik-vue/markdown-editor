@@ -13,6 +13,21 @@ export interface EditorLabels {
     exitFullscreen: string;
     linkUrl: string;
     removeLink: string;
+    /** The toolbar's own name, read out by assistive technology. */
+    toolbar: string;
+    /** The built-in buttons' accessible names. */
+    bold: string;
+    italic: string;
+    strike: string;
+    bulletList: string;
+    orderedList: string;
+    blockquote: string;
+    code: string;
+    codeBlock: string;
+    horizontalRule: string;
+    undo: string;
+    redo: string;
+    link: string;
 }
 export declare const defaultLabels: EditorLabels;
 //# sourceMappingURL=labels.d.ts.map

@@ -229,8 +229,8 @@ describe('default content styles', () => {
     const { readFileSync } = await import('node:fs')
     const sheet = readFileSync('src/styles/index.css', 'utf8')
 
-    expect(sheet).toMatch(/\.vme-content \.ProseMirror blockquote:not\(\[class\]\) \{[^}]*border-left: var\(--vme-blockquote-border\);/u)
-    expect(sheet).toMatch(/\.vme-content \.ProseMirror h1 \{ font-size: var\(--vme-h1-font-size\); \}/u)
+    expect(sheet).toMatch(/\.vme-prose blockquote:not\(\[class\]\) \{[^}]*border-left: var\(--vme-blockquote-border\);/u)
+    expect(sheet).toMatch(/\.vme-prose h1 \{ font-size: var\(--vme-h1-font-size\); \}/u)
   })
 })
 
