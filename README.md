@@ -94,9 +94,41 @@ The link button is appended at the end of the toolbar unless the toolbar names `
 | `horizontalRule` | Horizontal rule |
 | `undo` | Undo |
 | `redo` | Redo |
-| `heading` | Paragraph style menu: plain text or a heading of `headingLevels`; the button shows the style under the caret |
-| `link` | Link popover (placed here instead of at the end) |
+| `heading` | Paragraph style menu: plain text or a heading of `headingLevels`, the current one checked |
+| `align` | Alignment menu: left, centre, right, justified (Mod-Shift-L/E/R/J) |
+| `color` | Colour menu: the text's colour and its highlight, from a fixed palette |
+| `link` | Link menu (placed here instead of at the end): add or edit through the link dialog (Mod-K), or remove |
 | `\|` | A thin separator between groups of buttons |
+
+The menus are `position: fixed` and placed by their button, so a toolbar that scrolls sideways does
+not cut them off; near the window's bottom (or from a `bottom` toolbar) they open upwards.
+
+### Link dialog and bubble
+
+The link dialog asks for a link's text and address by the selection; on a link it edits the whole
+link, elsewhere it prefills the selected words. Saving with no address removes the link. While the
+caret stands in a link, a bubble over it shows the address (opened in a new tab) with buttons to copy,
+edit and remove it.
+
+### Colours and alignment in Markdown
+
+Markdown has neither, so both are written as inline HTML that any CommonMark reader keeps, with the
+Markdown inside still read as Markdown:
+
+```md
+<span data-color="red">red **text**</span> and <mark data-color="yellow">highlighted</mark>
+
+<div align="center">
+
+## A centred heading
+
+</div>
+```
+
+Only palette names are written — `textColors` (`red`, `yellow`, `green`, `teal`, `purple`) and
+`highlightColors` (`green`, `blue`, `pink`, `purple`, `yellow`) are exported — and their look is
+`--vme-text-<name>` / `--vme-highlight-<name>`, so a theme (dark mode included) redraws them.
+Alignment is `center`, `right` or `justify`; left is the default and is not stored.
 
 ### Buttons of your own
 
@@ -180,12 +212,19 @@ Paragraph margins are left to the page (a CSS reset usually zeroes them); set th
 ```ts
 interface EditorLabels {
   textStyle: string                    // 'Text style'
-  paragraph: string                    // 'Normal text'
+  paragraph: string                    // 'Text'
   heading: (level: number) => string   // level => `Heading ${level}`
   fullscreen: string                   // 'Fullscreen'
   exitFullscreen: string               // 'Exit fullscreen'
-  linkUrl: string                      // 'Link URL'
-  removeLink: string                   // 'Remove link'
+  linkUrl: string                      // 'Link' — the dialog's address field
+  linkText: string                     // 'Text' — the dialog's text field
+  linkPlaceholder: string              // 'Paste a link'
+  addLink, editLink, removeLink: string   // 'Add link', 'Edit link', 'Remove link'
+  copyLink, copied: string             // 'Copy link', 'Copied' — the bubble over a link
+  cancel, save: string                 // the dialog's buttons
+  align, alignLeft, alignCenter, alignRight, alignJustify: string   // the alignment menu
+  color, textColor, defaultColor, highlight, noHighlight: string    // the colour menu
+  colorName: (color: string) => string // 'red' => 'Red'
   toolbar: string                      // 'Formatting' — the toolbar's accessible name
   bold, italic, strike, bulletList, orderedList, blockquote,
   code, codeBlock, horizontalRule, undo, redo, link: string   // the buttons' accessible names
@@ -392,9 +431,8 @@ import './my-editor-styles.css'; // your own styles
 | `--vme-popover-border` | `#e5e7eb` | Link popover border color |
 | `--vme-popover-shadow` | subtle | Link popover shadow |
 | `--vme-popover-width` | `280px` | Link popover width |
-| `--vme-confirm-btn-bg` | `#6366f1` | Link confirm button background |
-| `--vme-confirm-btn-hover-bg` | `#4f46e5` | Link confirm button hover background |
-| `--vme-remove-btn-color` | `#ef4444` | Remove link button text color |
+| `--vme-confirm-btn-bg` | `#6366f1` | The link dialog's Save button |
+| `--vme-confirm-btn-hover-bg` | `#4f46e5` | The link dialog's Save button, hovered |
 | `--vme-separator-color` | `rgba(0,0,0,0.12)` | Toolbar separator (`\|`) |
 | `--vme-separator-margin` | `6px 4px` | Toolbar separator margin |
 | `--vme-blockquote-border` | `2px solid rgba(0,0,0,0.2)` | Blockquote left rule (a blockquote carrying classes from an extension is left unstyled) |
@@ -405,7 +443,12 @@ import './my-editor-styles.css'; // your own styles
 | `--vme-heading-line-height` | `1.3` | Heading line height |
 | `--vme-heading-margin` | `0.9em 0 0.3em` | Heading margin |
 | `--vme-h1-font-size` … `--vme-h6-font-size` | `1.75em` … `1em` | Heading sizes |
-| `--vme-menu-item-active-color` | `#6366f1` | Current style in the paragraph style menu |
+| `--vme-menu-item-active-color` | `#6366f1` | The check by the current choice in a toolbar menu |
+| `--vme-menu-radius` / `--vme-menu-item-radius` | `12px` / `8px` | Toolbar menus, the link dialog and bubble, and their rows |
+| `--vme-menu-font-size` | `0.875rem` | Their text |
+| `--vme-menu-shadow` | soft drop shadow | Their shadow |
+| `--vme-text-red` … `--vme-text-purple` | dark tones | The text palette |
+| `--vme-highlight-green` … `--vme-highlight-yellow` | pale tones | The highlight palette |
 | `--vme-fullscreen-bg` | `#ffffff` | Fullscreen background |
 | `--vme-fullscreen-padding` | `16px` | Gap around the fullscreen editor |
 | `--vme-fullscreen-z-index` | `100` | Fullscreen stacking order |

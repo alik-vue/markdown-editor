@@ -1,143 +1,197 @@
-import Link from '@tiptap/extension-link'
-import { Markdown } from '@tiptap/markdown'
-import StarterKit from '@tiptap/starter-kit'
-import { Editor } from '@tiptap/vue-3'
-import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import LinkToolbarButton from '../LinkToolbarButton.vue'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import type { Editor } from '@tiptap/vue-3'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import MarkdownEditor from '../MarkdownEditor.vue'
 
 const tick = () => new Promise((r) => setTimeout(r, 50))
 
-describe('LinkToolbarButton', () => {
-  let editor: Editor
+let mounted: VueWrapper[] = []
 
-  beforeEach(() => {
-    editor = new Editor({
-      element: document.createElement('div'),
-      extensions: [StarterKit, Markdown, Link.configure({ openOnClick: false })],
-      content: 'hello world',
-      contentType: 'markdown',
-    })
+async function mountEditor(props: Record<string, unknown> = {}) {
+  const wrapper = mount(MarkdownEditor, { attachTo: document.body, props: { toolbar: ['link'], ...props } })
+  mounted.push(wrapper)
+  await tick()
+
+  return wrapper
+}
+
+function editorOf(wrapper: VueWrapper): Editor {
+  return (wrapper.vm as unknown as { editor: Editor }).editor
+}
+
+function press(element: Element): void {
+  element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }))
+}
+
+function field(wrapper: VueWrapper, name: 'text' | 'href'): HTMLInputElement {
+  return wrapper.get(`[data-link-${name}]`).element as HTMLInputElement
+}
+
+async function type(wrapper: VueWrapper, name: 'text' | 'href', value: string): Promise<void> {
+  await wrapper.get(`[data-link-${name}]`).setValue(value)
+}
+
+afterEach(() => {
+  mounted.forEach((wrapper) => wrapper.unmount())
+  mounted = []
+  document.body.innerHTML = ''
+})
+
+describe('link menu', () => {
+  it('offers to add a link, and to edit or remove one under the caret', async () => {
+    const wrapper = await mountEditor({ modelValue: 'see [site](https://example.com) here' })
+
+    await wrapper.get('.vme-link-btn').trigger('click')
+    expect(wrapper.findAll('[role="menuitem"]').map((row) => row.text())).toEqual([
+      expect.stringContaining('Add link'),
+    ])
+    await wrapper.get('.vme-link-btn').trigger('click')
+
+    editorOf(wrapper).commands.setTextSelection(7)
+    await tick()
+    await wrapper.get('.vme-link-btn').trigger('click')
+
+    const rows = wrapper.findAll('[role="menuitem"]')
+    expect(rows[0].text()).toContain('Edit link')
+    expect(rows[1].text()).toBe('Remove link')
+
+    press(rows[1].element)
+    await nextTick()
+
+    expect(editorOf(wrapper).getMarkdown()).toBe('see site here')
   })
 
-  afterEach(() => {
-    editor.destroy()
-    document.body.innerHTML = ''
-  })
+  it('opens the dialog over the selection, its words as the text', async () => {
+    const wrapper = await mountEditor({ modelValue: 'Some words here' })
+    editorOf(wrapper).commands.setTextSelection({ from: 6, to: 11 })
 
-  it('renders the link button', () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-    })
-    expect(wrapper.find('button.vme-toolbar-btn').exists()).toBe(true)
-    expect(wrapper.find('i.ri-link').exists()).toBe(true)
-  })
-
-  it('popover is closed by default', () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-    })
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(false)
-  })
-
-  it('opens popover on button click', async () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-      attachTo: document.body,
-    })
-
-    await wrapper.find('button.vme-toolbar-btn').trigger('click')
+    await wrapper.get('.vme-link-btn').trigger('click')
+    press(wrapper.get('[data-link-add]').element)
     await tick()
 
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(true)
-    expect(wrapper.find('.vme-link-input').exists()).toBe(true)
-    wrapper.unmount()
+    expect(wrapper.get('.vme-link-dialog').attributes('aria-label')).toBe('Add link')
+    expect(field(wrapper, 'text').value).toBe('words')
+    expect(field(wrapper, 'href').value).toBe('')
+    expect(document.activeElement).toBe(field(wrapper, 'href'))
+    expect(wrapper.get('[data-link-save]').attributes('disabled')).toBeDefined()
   })
+})
 
-  it('closes popover on second button click', async () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-      attachTo: document.body,
-    })
-
-    const btn = wrapper.find('button.vme-toolbar-btn')
-    await btn.trigger('click')
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(true)
-
-    await btn.trigger('click')
+describe('link dialog', () => {
+  async function openDialog(wrapper: VueWrapper): Promise<void> {
+    editorOf(wrapper).storage.linkDialog.open?.()
     await tick()
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(false)
-    wrapper.unmount()
+  }
+
+  it('links the selection with the address given', async () => {
+    const wrapper = await mountEditor({ modelValue: 'Some words here' })
+    editorOf(wrapper).commands.setTextSelection({ from: 6, to: 11 })
+    await openDialog(wrapper)
+
+    await type(wrapper, 'href', 'https://example.com')
+    await wrapper.get('[data-link-save]').trigger('click')
+
+    expect(editorOf(wrapper).getMarkdown()).toBe('Some [words](https://example.com) here')
+    expect(wrapper.find('.vme-link-dialog').exists()).toBe(false)
   })
 
-  it('closes popover on Escape key', async () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-      attachTo: document.body,
-    })
+  it('rewrites the text of an existing link and its address on Enter', async () => {
+    const wrapper = await mountEditor({ modelValue: 'see [site](https://a.test) here' })
+    editorOf(wrapper).commands.setTextSelection(7)
+    await openDialog(wrapper)
 
-    await wrapper.find('button.vme-toolbar-btn').trigger('click')
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(true)
+    expect(field(wrapper, 'text').value).toBe('site')
+    expect(field(wrapper, 'href').value).toBe('https://a.test')
 
-    await wrapper.find('.vme-link-input').trigger('keydown', { key: 'Escape' })
+    await type(wrapper, 'text', 'the site')
+    await type(wrapper, 'href', 'https://b.test')
+    await wrapper.get('[data-link-href]').trigger('keydown', { key: 'Enter' })
+
+    expect(editorOf(wrapper).getMarkdown()).toBe('see [the site](https://b.test) here')
+  })
+
+  it('inserts the address as its own text at a bare caret', async () => {
+    const wrapper = await mountEditor({ modelValue: 'Go ' })
+    editorOf(wrapper).commands.setTextSelection(4)
+    await openDialog(wrapper)
+
+    await type(wrapper, 'href', 'https://example.com')
+    await wrapper.get('[data-link-save]').trigger('click')
+
+    expect(editorOf(wrapper).getMarkdown()).toBe('Go [https://example.com](https://example.com)')
+  })
+
+  it('takes the link off when saved without an address', async () => {
+    const wrapper = await mountEditor({ modelValue: 'see [site](https://a.test) here' })
+    editorOf(wrapper).commands.setTextSelection(7)
+    await openDialog(wrapper)
+
+    await type(wrapper, 'href', '')
+    await wrapper.get('[data-link-save]').trigger('click')
+
+    expect(editorOf(wrapper).getMarkdown()).toBe('see site here')
+  })
+
+  it('cancels with Escape, before anything around the editor hears it', async () => {
+    const outside = vi.fn()
+    document.addEventListener('keydown', outside)
+    const wrapper = await mountEditor({ modelValue: 'Some words' })
+    editorOf(wrapper).commands.setTextSelection({ from: 1, to: 5 })
+    await openDialog(wrapper)
+
+    await wrapper.get('[data-link-href]').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('.vme-link-dialog').exists()).toBe(false)
+    expect(outside).not.toHaveBeenCalled()
+    expect(editorOf(wrapper).getMarkdown()).toBe('Some words')
+    document.removeEventListener('keydown', outside)
+  })
+})
+
+describe('link bubble', () => {
+  it('shows the address of the link at the caret, and edits or removes it', async () => {
+    const wrapper = await mountEditor({ modelValue: 'see [site](https://a.test) here' })
+    const editor = editorOf(wrapper)
+
+    editor.commands.focus()
+    editor.commands.setTextSelection(2)
+    await tick()
+    expect(wrapper.find('.vme-link-bubble').exists()).toBe(false)
+
+    editor.commands.setTextSelection(7)
     await tick()
 
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(false)
-    wrapper.unmount()
-  })
+    const href = wrapper.get('.vme-link-bubble-href')
+    expect(href.text()).toBe('https://a.test')
+    expect(href.attributes('target')).toBe('_blank')
 
-  it('renders input with placeholder', async () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-      attachTo: document.body,
-    })
-
-    await wrapper.find('button.vme-toolbar-btn').trigger('click')
-    const input = wrapper.find('.vme-link-input')
-    expect(input.attributes('placeholder')).toBe('https://...')
-    expect(input.attributes('type')).toBe('url')
-    wrapper.unmount()
-  })
-
-  it('does not show remove button when no link is active', async () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-      attachTo: document.body,
-    })
-
-    await wrapper.find('button.vme-toolbar-btn').trigger('click')
-    expect(wrapper.find('.vme-link-remove-btn').exists()).toBe(false)
-    wrapper.unmount()
-  })
-
-  it('shows active state when cursor is on a link', async () => {
-    editor.commands.selectAll()
-    editor.chain().focus().setLink({ href: 'https://example.com' }).run()
+    await wrapper.get('[data-link-edit]').trigger('click')
     await tick()
 
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-    })
-    await tick()
+    expect(wrapper.find('.vme-link-dialog').exists()).toBe(true)
+    expect(wrapper.find('.vme-link-bubble').exists()).toBe(false)
 
-    expect(wrapper.find('button.vme-toolbar-btn').classes()).toContain('is-active')
+    await wrapper.get('[data-link-cancel]').trigger('click')
+    await tick()
+    await wrapper.get('[data-link-remove]').trigger('click')
+
+    expect(editor.getMarkdown()).toBe('see site here')
   })
 
-  it('closes popover on click outside', async () => {
-    const wrapper = mount(LinkToolbarButton, {
-      props: { editor },
-      attachTo: document.body,
-    })
+  it('copies the address', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const wrapper = await mountEditor({ modelValue: '[site](https://a.test)' })
+    const editor = editorOf(wrapper)
 
-    await wrapper.find('button.vme-toolbar-btn').trigger('click')
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(true)
-
-    // Simulate click outside
-    const outsideEvent = new MouseEvent('mousedown', { bubbles: true })
-    document.body.dispatchEvent(outsideEvent)
+    editor.commands.focus()
+    editor.commands.setTextSelection(2)
+    await tick()
+    await wrapper.get('[data-link-copy]').trigger('click')
     await tick()
 
-    expect(wrapper.find('.vme-link-popover').exists()).toBe(false)
-    wrapper.unmount()
+    expect(writeText).toHaveBeenCalledWith('https://a.test')
+    expect(wrapper.get('[data-link-copy]').attributes('aria-label')).toBe('Copied')
   })
 })

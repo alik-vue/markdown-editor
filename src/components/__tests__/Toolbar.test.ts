@@ -132,7 +132,7 @@ describe('buttons of your own', () => {
     })
 
     expect(wrapper.findAll('[data-toolbar-item="link"]')).toHaveLength(1)
-    expect(wrapper.find('.vme-link-popover-wrapper').exists()).toBe(false)
+    expect(wrapper.find('.vme-link-wrapper').exists()).toBe(false)
   })
 
   it('takes items before its own through a slot', async () => {

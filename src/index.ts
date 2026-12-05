@@ -7,6 +7,10 @@ export { MarkdownEditor, MarkdownToolbar, MarkdownView };
 export type { ToolbarAction, ToolbarButtonItem, ToolbarItem, ToolbarPosition } from './toolbar';
 export { defaultToolbar } from './toolbar';
 export { markdownToHtml } from './markdown';
+export { colorMarkName, highlightColors, textColors } from './colors';
+export type { ColorKind, HighlightColor, TextColor } from './colors';
+export { textAligns } from './align';
+export type { TextAlign } from './align';
 export { defaultLabels } from './labels';
 export type { EditorLabels } from './labels';
 

@@ -39,7 +39,7 @@ describe('toolbar layout', () => {
     const items = wrapper.findAll('.vme-toolbar > li')
 
     expect(items).toHaveLength(4)
-    expect(items[1].find('.vme-link-popover-wrapper').exists()).toBe(true)
+    expect(items[1].find('.vme-link-wrapper').exists()).toBe(true)
     expect(items[2].classes()).toContain('vme-toolbar-separator')
     expect(items[2].attributes('aria-hidden')).toBe('true')
   })
@@ -48,7 +48,7 @@ describe('toolbar layout', () => {
     const wrapper = await mountEditor({ toolbar: ['bold'] })
     const items = wrapper.findAll('.vme-toolbar > li')
 
-    expect(items[items.length - 1]?.find('.vme-link-popover-wrapper').exists()).toBe(true)
+    expect(items[items.length - 1]?.find('.vme-link-wrapper').exists()).toBe(true)
   })
 })
 
@@ -65,13 +65,12 @@ describe('paragraph style menu', () => {
     await tick()
 
     expect(button(wrapper).attributes('aria-label')).toBe('Text style: Heading 2')
-    expect(button(wrapper).find('i.ri-h-2').exists()).toBe(true)
+    expect(button(wrapper).find('i.ri-font-size').exists()).toBe(true)
 
     editorOf(wrapper).commands.setTextSelection(10)
     await tick()
 
-    expect(button(wrapper).attributes('aria-label')).toBe('Text style: Normal text')
-    expect(button(wrapper).find('i.ri-paragraph').exists()).toBe(true)
+    expect(button(wrapper).attributes('aria-label')).toBe('Text style: Text')
   })
 
   it('offers the levels asked for and sets the one chosen, keeping the caret', async () => {
@@ -88,7 +87,7 @@ describe('paragraph style menu', () => {
     const rows = wrapper.findAll('[role="menuitemradio"]')
 
     expect(rows.map((row) => row.text())).toEqual([
-      'Normal text',
+      'Text',
       'Heading 1',
       'Heading 2',
       'Heading 3',

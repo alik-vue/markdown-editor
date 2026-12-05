@@ -3,6 +3,10 @@ import { Editor } from '@tiptap/vue-3';
 export type ToolbarAction = 'bold' | 'italic' | 'strike' | 'bulletList' | 'orderedList' | 'blockquote' | 'code' | 'codeBlock' | 'horizontalRule' | 'undo' | 'redo'
 /** The paragraph style menu: plain text or a heading of `headingLevels`. */
  | 'heading'
+/** The alignment menu: left, centre, right, justified. */
+ | 'align'
+/** The colour menu: the text's colour and its highlight. */
+ | 'color'
 /** The link button. Appended after the rest when the toolbar leaves it out. */
  | 'link'
 /** A thin rule between groups of buttons. */

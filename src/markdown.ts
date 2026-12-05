@@ -1,10 +1,21 @@
 import { type AnyExtension, generateHTML } from '@tiptap/core';
 import { Markdown, MarkdownManager } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
+import { alignExtensions } from './align';
+import { colorMarks } from './colors';
+import { LinkDialogShortcut } from './link';
 
 /** The editor's own extensions: what it reads Markdown with and draws it as. */
 export function editorExtensions(extra: AnyExtension[] = []): AnyExtension[] {
-    return [StarterKit, Markdown, ...extra];
+    return [
+        // The paragraph and the heading come from `alignExtensions`, aware of their alignment.
+        StarterKit.configure({ paragraph: false, heading: false }),
+        Markdown,
+        ...alignExtensions(),
+        ...colorMarks(),
+        LinkDialogShortcut,
+        ...extra,
+    ];
 }
 
 /**

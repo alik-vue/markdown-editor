@@ -98,6 +98,22 @@
   --vme-h6-font-size: 1em;
 
   --vme-menu-item-active-color: #6366f1;
+  --vme-menu-radius: 12px;
+  --vme-menu-item-radius: 8px;
+  --vme-menu-font-size: 0.875rem;
+  --vme-menu-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.16), 0 2px 6px -2px rgba(0, 0, 0, 0.08);
+
+  /* The palette: text colours and highlights, by name. */
+  --vme-text-red: #9b2c2c;
+  --vme-text-yellow: #8a5a12;
+  --vme-text-green: #2f6b22;
+  --vme-text-teal: #0f6470;
+  --vme-text-purple: #5b3cc4;
+  --vme-highlight-green: #d8ecd3;
+  --vme-highlight-blue: #d6e6fa;
+  --vme-highlight-pink: #f8dbe6;
+  --vme-highlight-purple: #e4ddf7;
+  --vme-highlight-yellow: #fbe9c4;
 
   --vme-fullscreen-bg: #ffffff;
   --vme-fullscreen-padding: 16px;
@@ -159,16 +175,6 @@
 
 .vme-editor--toolbar-bottom > .vme-toolbar {
   order: 1;
-}
-
-.vme-toolbar--bottom .vme-heading-menu {
-  top: auto;
-  bottom: calc(100% + 4px);
-}
-
-.vme-toolbar--bottom .vme-link-popover {
-  top: auto;
-  bottom: calc(100% + 6px);
 }
 
 /* ----------------------------------------
@@ -343,77 +349,145 @@
 }
 
 /* ----------------------------------------
-   Paragraph style menu
+   Toolbar menus: paragraph style, alignment, colour
    ---------------------------------------- */
-.vme-heading-wrapper {
+.vme-menu-wrapper {
   position: relative;
 }
 
-.vme-toolbar-btn.vme-heading-btn {
+.vme-toolbar-btn.vme-menu-btn {
   width: auto;
   gap: 2px;
   padding: 0 6px;
 }
 
-.vme-heading-chevron {
+.vme-menu-chevron {
   font-size: 12px;
+  opacity: 0.6;
 }
 
-.vme-heading-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
+.vme-menu {
+  /* Placed by the button from script (ToolbarMenu), clear of any toolbar that scrolls. */
+  position: fixed;
   z-index: 50;
-  min-width: 190px;
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
   background: var(--vme-popover-bg);
   border: 1px solid var(--vme-popover-border);
-  border-radius: var(--vme-popover-radius);
-  box-shadow: var(--vme-popover-shadow);
-  padding: 4px;
+  border-radius: var(--vme-menu-radius);
+  box-shadow: var(--vme-menu-shadow);
+  padding: 6px;
 }
 
-.vme-heading-menu--end {
-  left: auto;
-  right: 0;
-}
-
-.vme-heading-item {
+.vme-menu-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   border: none;
   background: transparent;
   color: inherit;
   font-family: inherit;
+  font-size: var(--vme-menu-font-size);
   text-align: left;
   cursor: pointer;
-  padding: 6px 10px;
-  border-radius: var(--vme-btn-radius);
+  padding: 7px 10px;
+  border-radius: var(--vme-menu-item-radius);
   line-height: 1.3;
+  white-space: nowrap;
 }
 
-.vme-heading-item:hover {
+.vme-menu-item:hover,
+.vme-menu-item:focus-visible {
   background: var(--vme-btn-hover-bg);
+  outline: none;
 }
 
-.vme-heading-item.is-active {
-  color: var(--vme-menu-item-active-color);
-}
-
-.vme-heading-item i {
+.vme-menu-item-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  flex: none;
   font-size: 16px;
-  font-weight: normal;
+}
+
+.vme-menu-item-label {
+  flex: 1;
+}
+
+.vme-menu-item-check {
+  font-size: 16px;
+  color: var(--vme-menu-item-active-color);
+  visibility: hidden;
+}
+
+.vme-menu-item.is-active .vme-menu-item-check {
+  visibility: visible;
+}
+
+.vme-menu-item-end {
+  margin-left: 16px;
+}
+
+.vme-menu-item-shortcut {
+  font-family: inherit;
+  font-size: 0.8125rem;
   opacity: 0.6;
 }
 
-.vme-heading-item--p { font-size: 0.875rem; }
-.vme-heading-item--h1 { font-size: 1.25rem; font-weight: 600; }
-.vme-heading-item--h2 { font-size: 1.125rem; font-weight: 600; }
-.vme-heading-item--h3 { font-size: 1rem; font-weight: 600; }
-.vme-heading-item--h4 { font-size: 0.875rem; font-weight: 600; }
-.vme-heading-item--h5,
-.vme-heading-item--h6 { font-size: 0.8125rem; font-weight: 600; }
+.vme-menu-heading {
+  padding: 6px 10px 4px;
+  font-size: 0.8125rem;
+  opacity: 0.6;
+}
+
+.vme-menu-separator {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--vme-separator-color);
+}
+
+/* A colour's sample in the colour menu. */
+.vme-swatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.vme-swatch--text-default {
+  background: currentColor;
+}
+
+.vme-swatch--none {
+  box-shadow: none;
+  border: 1px dashed var(--vme-separator-color);
+}
+
+/* ----------------------------------------
+   Colours in the text: one name each, the look in these properties
+   ---------------------------------------- */
+.vme-prose span[data-color='red'] { color: var(--vme-text-red); }
+.vme-prose span[data-color='yellow'] { color: var(--vme-text-yellow); }
+.vme-prose span[data-color='green'] { color: var(--vme-text-green); }
+.vme-prose span[data-color='teal'] { color: var(--vme-text-teal); }
+.vme-prose span[data-color='purple'] { color: var(--vme-text-purple); }
+
+.vme-prose mark[data-color] {
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.vme-prose mark[data-color='green'] { background: var(--vme-highlight-green); }
+.vme-prose mark[data-color='blue'] { background: var(--vme-highlight-blue); }
+.vme-prose mark[data-color='pink'] { background: var(--vme-highlight-pink); }
+.vme-prose mark[data-color='purple'] { background: var(--vme-highlight-purple); }
+.vme-prose mark[data-color='yellow'] { background: var(--vme-highlight-yellow); }
 
 /* ----------------------------------------
    Appearance: bare and fill
@@ -469,94 +543,112 @@
 }
 
 /* ----------------------------------------
-   Link Popover
+   Link: the dialog and the bubble over a link
    ---------------------------------------- */
-.vme-link-popover-wrapper {
-  position: relative;
+.vme-link-wrapper.is-active > .vme-menu-btn {
+  background: var(--vme-btn-active-bg);
+  color: var(--vme-btn-active-color);
 }
 
-.vme-link-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 50;
-  width: var(--vme-popover-width);
+.vme-link-dialog,
+.vme-link-bubble {
+  /* Placed by the selection from script, like the toolbar's menus. */
+  position: fixed;
+  z-index: 60;
   background: var(--vme-popover-bg);
   border: 1px solid var(--vme-popover-border);
-  border-radius: var(--vme-popover-radius);
-  box-shadow: var(--vme-popover-shadow);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  border-radius: var(--vme-menu-radius);
+  box-shadow: var(--vme-menu-shadow);
+  font-family: var(--vme-font-family);
+  font-size: var(--vme-menu-font-size);
+  color: var(--vme-text-color);
 }
 
-.vme-link-popover-label {
+.vme-link-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, calc(100vw - 16px));
+  padding: 16px;
+}
+
+.vme-link-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vme-link-dialog-label {
   font-size: var(--vme-label-font-size);
   font-weight: var(--vme-label-font-weight);
   color: var(--vme-label-color);
 }
 
-.vme-link-popover-row {
+.vme-link-dialog-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--vme-menu-item-radius);
+  background: var(--vme-btn-hover-bg);
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+
+.vme-link-dialog-input:focus {
+  border-color: var(--vme-input-focus-border);
+  background: var(--vme-input-bg);
+}
+
+.vme-link-dialog-actions {
   display: flex;
-  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
-.vme-link-input {
-  flex: 1;
-  border: 1px solid var(--vme-input-border);
-  background: var(--vme-input-bg);
-  border-radius: var(--vme-input-radius);
-  padding: var(--vme-input-padding);
-  font-size: var(--vme-input-font-size);
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s ease;
-  min-width: 0;
-}
-
-.vme-link-input:focus {
-  border-color: var(--vme-input-focus-border);
-}
-
-.vme-link-confirm-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+.vme-link-dialog-btn {
   border: none;
-  border-radius: var(--vme-btn-radius);
+  border-radius: var(--vme-menu-item-radius);
+  background: var(--vme-btn-hover-bg);
+  padding: 7px 14px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.vme-link-dialog-btn--save {
   background: var(--vme-confirm-btn-bg);
   color: var(--vme-confirm-btn-color);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  font-size: 14px;
 }
 
-.vme-link-confirm-btn:hover {
+.vme-link-dialog-btn--save:hover:not(:disabled) {
   background: var(--vme-confirm-btn-hover-bg);
 }
 
-.vme-link-remove-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--vme-remove-btn-color);
-  font-size: 0.8125rem;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: var(--vme-btn-radius);
-  transition: background-color 0.15s ease;
+.vme-link-dialog-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
-.vme-link-remove-btn:hover {
-  background: var(--vme-remove-btn-hover-bg);
+.vme-link-bubble {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: min(420px, calc(100vw - 16px));
+  padding: 6px;
+}
+
+.vme-link-bubble-href {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--vme-input-focus-border);
+  border-radius: var(--vme-menu-item-radius);
+  color: inherit;
+  text-decoration: none;
 }

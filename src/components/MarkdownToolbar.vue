@@ -3,6 +3,8 @@ import type { Editor } from '@tiptap/vue-3';
 import { computed, ref } from 'vue';
 import { defaultLabels, type EditorLabels } from '../labels';
 import { resolveToolbar, type ToolbarButtonItem, type ToolbarItem, type ToolbarPosition } from '../toolbar';
+import AlignToolbarButton from './AlignToolbarButton.vue';
+import ColorToolbarButton from './ColorToolbarButton.vue';
 import HeadingToolbarButton from './HeadingToolbarButton.vue';
 import LinkToolbarButton from './LinkToolbarButton.vue';
 import ToolbarButton from './ToolbarButton.vue';
@@ -15,7 +17,7 @@ import ToolbarButton from './ToolbarButton.vue';
  * transaction, wherever it stands.
  *
  * `position` says which edge of the text it stands at: at the bottom its
- * menus (paragraph style, link) open upwards.
+ * menus (paragraph style, colour, link) open upwards.
  */
 const props = withDefaults(
     defineProps<{
@@ -45,6 +47,9 @@ const labels = computed((): EditorLabels => ({ ...defaultLabels, ...props.labels
 const items = computed(() => resolveToolbar(props.items));
 
 const heading = ref<InstanceType<typeof HeadingToolbarButton>[] | null>(null);
+const link = ref<InstanceType<typeof LinkToolbarButton>[] | null>(null);
+const align = ref<InstanceType<typeof AlignToolbarButton>[] | null>(null);
+const color = ref<InstanceType<typeof ColorToolbarButton>[] | null>(null);
 
 function isCustom(item: ToolbarItem): item is ToolbarButtonItem {
     return typeof item === 'object';
@@ -61,7 +66,7 @@ function labelOf(action: string): string | undefined {
 
 /** Closes an open menu; true when one was open. */
 function closeMenus(): boolean {
-    return (heading.value ?? []).some((menu) => menu.close());
+    return [...(heading.value ?? []), ...(link.value ?? []), ...(align.value ?? []), ...(color.value ?? [])].map((menu) => menu.close()).some(Boolean);
 }
 
 /** Escape inside the toolbar closes its menu, and goes no further when it did. */
@@ -87,10 +92,16 @@ defineExpose({ closeMenus });
         <template v-for="(item, index) in items" :key="itemKey(item, index)">
             <li v-if="item === '|'" class="vme-toolbar-separator" aria-hidden="true"></li>
             <li v-else-if="item === 'link'">
-                <LinkToolbarButton :editor="editor" :labels="labels" />
+                <LinkToolbarButton ref="link" :editor="editor" :labels="labels" />
             </li>
             <li v-else-if="item === 'heading'">
                 <HeadingToolbarButton ref="heading" :editor="editor" :levels="headingLevels" :labels="labels" />
+            </li>
+            <li v-else-if="item === 'align'">
+                <AlignToolbarButton ref="align" :editor="editor" :labels="labels" />
+            </li>
+            <li v-else-if="item === 'color'">
+                <ColorToolbarButton ref="color" :editor="editor" :labels="labels" />
             </li>
             <li v-else-if="isCustom(item)">
                 <button

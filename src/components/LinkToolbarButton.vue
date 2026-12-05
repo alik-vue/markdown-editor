@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { Editor } from '@tiptap/vue-3';
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import type { Editor } from '@tiptap/vue-3';
+import { computed, ref } from 'vue';
 import { defaultLabels, type EditorLabels } from '../labels';
+import ToolbarMenu from './ToolbarMenu.vue';
+import ToolbarMenuItem from './ToolbarMenuItem.vue';
 
+/**
+ * The link menu: add or edit a link through the editor's link dialog
+ * (Mod-K does the same), or take the link under the caret off.
+ */
 const props = withDefaults(
     defineProps<{
         editor: Editor;
@@ -11,90 +17,42 @@ const props = withDefaults(
     { labels: () => defaultLabels },
 );
 
-const isOpen = ref(false);
-const linkUrl = ref('');
-const wrapperRef = ref<HTMLElement | null>(null);
+const menu = ref<InstanceType<typeof ToolbarMenu> | null>(null);
 
 const isActive = computed(() => props.editor.isActive('link'));
 
-watch(isOpen, (open) => {
-    if (open) {
-        const attrs = props.editor.getAttributes('link');
-        linkUrl.value = attrs.href || '';
-    }
-});
+const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-const close = () => {
-    isOpen.value = false;
-};
+const shortcut = isApple ? '⌘K' : 'Ctrl+K';
 
-const setLink = () => {
-    if (linkUrl.value) {
-        props.editor.chain().focus().extendMarkRange('link').setLink({ href: linkUrl.value }).run();
-    } else {
-        props.editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    }
-    nextTick(close);
+const addLink = () => {
+    menu.value?.close();
+    props.editor.storage.linkDialog?.open?.();
 };
 
 const removeLink = () => {
+    menu.value?.close();
     props.editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    linkUrl.value = '';
-    nextTick(close);
 };
 
-const onKeydown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
-        e.preventDefault();
-        setLink();
-    } else if (e.key === 'Escape') {
-        close();
-    }
-};
+/** Escape closes the menu; the editor asks before it handles the key itself. */
+const close = (): boolean => menu.value?.close() ?? false;
 
-const onClickOutside = (event: MouseEvent) => {
-    if (wrapperRef.value && !wrapperRef.value.contains(event.target as Node)) {
-        close();
-    }
-};
-
-onMounted(() => document.addEventListener('mousedown', onClickOutside));
-onUnmounted(() => document.removeEventListener('mousedown', onClickOutside));
+defineExpose({ close });
 </script>
 
 <template>
-    <div ref="wrapperRef" class="vme-link-popover-wrapper">
-        <button
-            type="button"
-            class="vme-toolbar-btn"
-            :class="{ 'is-active': isActive }"
-            :aria-label="labels.link"
-            aria-haspopup="dialog"
-            :aria-expanded="isOpen"
-            data-toolbar-item="link"
-            @click="isOpen = !isOpen"
-        >
+    <ToolbarMenu ref="menu" name="link" :label="labels.link" :menu-width="220" :class="{ 'is-active': isActive }">
+        <template #button>
             <i class="ri-link" aria-hidden="true"></i>
-        </button>
+        </template>
 
-        <div v-if="isOpen" class="vme-link-popover">
-            <span class="vme-link-popover-label">{{ labels.linkUrl }}</span>
-            <div class="vme-link-popover-row">
-                <input
-                    v-model="linkUrl"
-                    type="url"
-                    class="vme-link-input"
-                    placeholder="https://..."
-                    @keydown="onKeydown"
-                />
-                <button type="button" class="vme-link-confirm-btn" @click="setLink">
-                    <i class="ri-check-line"></i>
-                </button>
-            </div>
-            <button v-if="isActive" type="button" class="vme-link-remove-btn" @click="removeLink">
-                <i class="ri-delete-bin-line"></i>
-                {{ labels.removeLink }}
-            </button>
-        </div>
-    </div>
+        <ToolbarMenuItem data-link-add @choose="addLink">
+            {{ isActive ? labels.editLink : labels.addLink }}
+            <template #end><kbd class="vme-menu-item-shortcut">{{ shortcut }}</kbd></template>
+        </ToolbarMenuItem>
+        <ToolbarMenuItem v-if="isActive" data-link-remove @choose="removeLink">
+            {{ labels.removeLink }}
+        </ToolbarMenuItem>
+    </ToolbarMenu>
 </template>

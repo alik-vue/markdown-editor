@@ -20,8 +20,8 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
     onLink?: ((href: string, event: MouseEvent) => any) | undefined;
 }>, {
-    extensions: AnyExtension[];
     content: string;
+    extensions: AnyExtension[];
     tag: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 export default _default;

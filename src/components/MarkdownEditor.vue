@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { AnyExtension } from '@tiptap/core';
-import { Markdown } from '@tiptap/markdown';
-import StarterKit from '@tiptap/starter-kit';
 import { Editor, EditorContent } from '@tiptap/vue-3';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { defaultLabels, type EditorLabels } from '../labels';
+import { editorExtensions } from '../markdown';
 import type { ToolbarItem, ToolbarPosition } from '../toolbar';
+import LinkBubble from './LinkBubble.vue';
+import LinkDialog from './LinkDialog.vue';
 import MarkdownToolbar from './MarkdownToolbar.vue';
 
 export type { ToolbarAction, ToolbarButtonItem, ToolbarItem, ToolbarPosition } from '../toolbar';
@@ -17,7 +18,7 @@ const props = withDefaults(
         toolbar?: ToolbarItem[];
         placeholder?: string;
         /**
-         * Extra Tiptap extensions appended after the built-in set (StarterKit, Markdown).
+         * Extra Tiptap extensions appended after the built-in set (StarterKit, Markdown, the colours).
          * Build them with the constructors exported by this package so they share its
          * bundled Tiptap/ProseMirror copy. Read once when the editor is created.
          */
@@ -103,7 +104,7 @@ const editor = new Editor({
             return false;
         },
     },
-    extensions: [StarterKit, Markdown, ...(props.extensions ?? [])],
+    extensions: editorExtensions(props.extensions ?? []),
     content: props.modelValue ?? '',
     contentType: 'markdown',
     /*
@@ -146,6 +147,10 @@ watch(
 
 const root = ref<HTMLElement | null>(null);
 const toolbarRef = ref<InstanceType<typeof MarkdownToolbar> | null>(null);
+const linkDialog = ref<InstanceType<typeof LinkDialog> | null>(null);
+
+/** Whether the link dialog is open, for the bubble over a link to step aside. */
+const linkDialogOpen = ref(false);
 
 const CONTAINING_BLOCK_STYLES: Record<string, string> = {
     transform: 'none',
@@ -199,9 +204,9 @@ function restoreContainingBlocks(): void {
     lifted = [];
 }
 
-/** An open menu closes first; only then does Escape leave fullscreen. */
+/** An open menu or the link dialog closes first; only then does Escape leave fullscreen. */
 function closeMenus(): boolean {
-    return toolbarRef.value?.closeMenus() ?? false;
+    return (linkDialog.value?.dismiss() ?? false) || (toolbarRef.value?.closeMenus() ?? false);
 }
 
 /**
@@ -310,5 +315,17 @@ defineExpose({ editor });
         <div class="vme-content">
             <EditorContent :editor></EditorContent>
         </div>
+        <LinkDialog
+            ref="linkDialog"
+            :editor="editor"
+            :labels="labels"
+            v-model:open="linkDialogOpen"
+        />
+        <LinkBubble
+            :editor="editor"
+            :labels="labels"
+            :suppressed="linkDialogOpen"
+            @edit="editor.storage.linkDialog.open?.()"
+        />
     </div>
 </template>
