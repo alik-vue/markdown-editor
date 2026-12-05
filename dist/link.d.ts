@@ -14,4 +14,10 @@ declare module '@tiptap/core' {
  * The editor that draws the dialog puts its `open` here.
  */
 export declare const LinkDialogShortcut: Extension<Record<string, never>, LinkDialogStorage>;
+/**
+ * Whether an address may be linked and opened: a protocol the Link
+ * extension allows (http, https, mailto, tel…) or a relative address —
+ * never `javascript:` or `data:`. Empty is not an address.
+ */
+export declare function isSafeLinkAddress(address: string): boolean;
 //# sourceMappingURL=link.d.ts.map

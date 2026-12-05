@@ -3,6 +3,7 @@ import { getMarkRange } from '@tiptap/core';
 import type { Editor } from '@tiptap/vue-3';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import type { EditorLabels } from '../labels';
+import { isSafeLinkAddress } from '../link';
 import { floatBy } from '../position';
 
 /**
@@ -135,9 +136,17 @@ onUnmounted(() => {
         }"
         @pointerdown.prevent
     >
-        <a class="vme-link-bubble-href" :href="href" target="_blank" rel="noopener noreferrer" :title="href">{{
-            href
-        }}</a>
+        <!-- An address with an unsafe protocol (`javascript:`) is shown, never opened. -->
+        <a
+            v-if="isSafeLinkAddress(href)"
+            class="vme-link-bubble-href"
+            :href="href"
+            target="_blank"
+            rel="noopener noreferrer"
+            :title="href"
+            >{{ href }}</a
+        >
+        <span v-else class="vme-link-bubble-href" :title="href">{{ href }}</span>
         <button
             type="button"
             class="vme-toolbar-btn"

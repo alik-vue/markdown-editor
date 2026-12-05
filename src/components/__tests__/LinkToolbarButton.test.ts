@@ -149,6 +149,40 @@ describe('link dialog', () => {
   })
 })
 
+describe('unsafe addresses', () => {
+  it('will not save a javascript: address', async () => {
+    const wrapper = await mountEditor({ modelValue: 'Some words' })
+    editorOf(wrapper).commands.setTextSelection({ from: 1, to: 5 })
+    editorOf(wrapper).storage.linkDialog.open?.()
+    await tick()
+
+    await type(wrapper, 'href', 'javascript:alert(1)')
+    expect(wrapper.get('[data-link-save]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[data-link-href]').trigger('keydown', { key: 'Enter' })
+    expect(editorOf(wrapper).getMarkdown()).toBe('Some words')
+  })
+
+  it('shows but never opens an unsafe address in the bubble', async () => {
+    const wrapper = await mountEditor({ modelValue: 'x' })
+    const editor = editorOf(wrapper)
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(1, { type: 'text', text: 'bad', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }] })
+      .setTextSelection(2)
+      .run()
+    await tick()
+
+    const shown = wrapper.find('.vme-link-bubble-href')
+    if (shown.exists()) {
+      expect(shown.element.tagName).toBe('SPAN')
+      expect(shown.attributes('href')).toBeUndefined()
+    }
+    expect(wrapper.find('.vme-link-bubble a').exists()).toBe(false)
+  })
+})
+
 describe('link bubble', () => {
   it('shows the address of the link at the caret, and edits or removes it', async () => {
     const wrapper = await mountEditor({ modelValue: 'see [site](https://a.test) here' })

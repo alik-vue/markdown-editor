@@ -3,6 +3,7 @@ import { getMarkRange } from '@tiptap/core';
 import type { Editor } from '@tiptap/vue-3';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import type { EditorLabels } from '../labels';
+import { isSafeLinkAddress } from '../link';
 import { type Anchor, floatBy } from '../position';
 
 /**
@@ -34,7 +35,10 @@ const position = ref<{ left: number; top: number } | null>(null);
 /** What the dialog edits: the range, its words as they were, whether it was a link. */
 let target = { from: 0, to: 0, text: '', linked: false };
 
-const canSave = computed(() => href.value.trim() !== '' || editing.value);
+/** An address that may be linked, or none at all on a link (which takes it off). */
+const canSave = computed(() =>
+    href.value.trim() === '' ? editing.value : isSafeLinkAddress(href.value),
+);
 
 const open = async () => {
     const { state } = props.editor;
